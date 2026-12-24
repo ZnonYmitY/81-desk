@@ -1,0 +1,37 @@
+[
+  {
+    "id": "alpine",
+    "en": "I understand that…",
+    "zh": "据我了解……",
+    "context": "2022 · Alpine 声明",
+    "url": "https://www.formula1.com/en/latest/article/oscar-piastri-insists-i-will-not-be-driving-for-alpine-next-year-after-team.2IzNJp1wi79WZzmphZKSsB"
+  },
+  {
+    "id": "couch",
+    "en": "Looking for a couch, I think, is the answer.",
+    "zh": "我想，答案是先找张沙发。",
+    "context": "2025 · 沙特站夺冠后",
+    "url": "https://www.fia.com/news/f1-2025-saudi-arabian-grand-prix-post-race-press-conference-transcript"
+  },
+  {
+    "id": "turn-one",
+    "en": "…I was pleasantly surprised that I actually made the corner.",
+    "zh": "居然真的过了那个弯，我还挺惊喜的。",
+    "context": "2024 · 巴库超车",
+    "url": "https://www.fia.com/news/f1-2024-azerbaijan-grand-prix-post-race-press-conference-transcript"
+  },
+  {
+    "id": "sprint",
+    "en": "It's a win, but not really a win.",
+    "zh": "算是赢了吧，但又不完全算。",
+    "context": "2024 · 谈冲刺赛首胜",
+    "url": "https://www.fia.com/news/f1-2024-hungarian-grand-prix-post-race-press-conference-transcript"
+  },
+  {
+    "id": "drink",
+    "en": "…one of our biggest upgrades this week — the drink’s working!",
+    "zh": "本周重大升级，能喝上水了！",
+    "context": "2025 · 沙特站补水",
+    "url": "https://www.fia.com/news/f1-2025-saudi-arabian-grand-prix-post-race-press-conference-transcript"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "race",
+      "name": "赛车服",
+      "kind": "outfit",
+      "image": "race.png"
+    }
+  ]
+}

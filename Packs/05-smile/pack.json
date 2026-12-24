@@ -1,0 +1,12 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "smile",
+      "name": "笑开了",
+      "kind": "expression",
+      "image": "smile.png",
+      "faceMask": true
+    }
+  ]
+}

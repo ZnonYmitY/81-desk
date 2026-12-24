@@ -1,0 +1,14 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "example-koala-left",
+      "name": "左侧考拉",
+      "kind": "pin",
+      "image": "wardrobe-v1.png",
+      "crop": [0.5, 0.5, 0.5, 0.5],
+      "box": [0.338, 0.055, 0.152, 0.1014],
+      "angle": 25
+    }
+  ]
+}

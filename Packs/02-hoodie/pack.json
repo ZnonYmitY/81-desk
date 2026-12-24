@@ -1,0 +1,11 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "hoodie",
+      "name": "奶油卫衣",
+      "kind": "outfit",
+      "image": "hoodie.png"
+    }
+  ]
+}

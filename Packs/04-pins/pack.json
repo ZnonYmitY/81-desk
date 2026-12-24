@@ -1,0 +1,43 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "star",
+      "kind": "pin",
+      "name": "方格星",
+      "image": "wardrobe-v1.png",
+      "crop": [
+        0,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "box": [
+        0.3515,
+        0.062,
+        0.117,
+        0.078
+      ],
+      "angle": 30
+    },
+    {
+      "id": "koala",
+      "kind": "pin",
+      "name": "考拉",
+      "image": "wardrobe-v1.png",
+      "crop": [
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "box": [
+        0.514,
+        0.0503,
+        0.152,
+        0.1014
+      ],
+      "angle": -18
+    }
+  ]
+}

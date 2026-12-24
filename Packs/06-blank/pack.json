@@ -1,0 +1,12 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "blank",
+      "name": "面无表情",
+      "kind": "expression",
+      "image": "blank.png",
+      "faceMask": true
+    }
+  ]
+}
