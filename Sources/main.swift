@@ -91,13 +91,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         precondition(panel.isVisible && bubble.isHidden)
         panel.person.action?("tap")
         precondition(bubble.line?.type == "quote")
+        precondition(bubble.detailsMenu()?.items.last?.representedObject as? URL == bubble.line?.source)
+        precondition(bubble.detailsMenu()?.items.first?.title == bubble.line?.label)
         panel.person.action?("drag")
         precondition(bubble.line?.type == "quote" && prefs.string(forKey: "point") != nil)
         panel.contentView?.layoutSubtreeIfNeeded()
         let point = panel.contentView!.convert(NSPoint(x: 10, y: 10), from: bubble.closeButton)
         precondition(panel.contentView!.hitTest(point) === bubble.closeButton)
         bubble.closeButton.performClick(nil)
-        precondition(bubble.isHidden)
+        precondition(bubble.isHidden && bubble.detailsMenu() == nil)
         command("next")
         precondition(bubble.line?.context == "挪位置")
         bubble.closeButton.performClick(nil)
@@ -117,7 +119,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         command("size.2")
         precondition(panel.person.frame.height == 306)
         command("mode.1")
-        precondition(bubble.isHidden)
+        precondition(bubble.isHidden && bubble.detailsMenu() == nil)
         command("next")
         precondition(bubble.line?.type == "quote")
         command("mode.2")
@@ -261,6 +263,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         _ = add("81 Desk   ·   非官方 AI 形象")
         if panel.isVisible { _ = add(panel.speech.isHidden ? "说一句" : "换一句", "next") }
+        if panel.isVisible, let details = panel.speech.detailsMenu() {
+            add("关于这句话").submenu = details
+        }
         _ = add("试衣间…", "room")
         _ = add(panel.isVisible ? "隐藏桌宠" : "显示桌宠", "visible")
         _ = add("鼠标穿透", "mouse", on: panel.ignoresMouseEvents)

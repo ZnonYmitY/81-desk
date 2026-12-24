@@ -12,6 +12,8 @@ final class Speech: NSView {
         didSet {
             needsDisplay = true
             needsLayout = true
+            setAccessibilityLabel(
+                line.map { [$0.label, $0.text, $0.detail].filter { !$0.isEmpty }.joined(separator: "  ") })
         }
     }
     let closeButton = ActionButton("关闭气泡", NSRect(x: 0, y: 0, width: 21, height: 21))
@@ -27,7 +29,31 @@ final class Speech: NSView {
     required init?(coder: NSCoder) { fatalError() }
     var clicked: (() -> Void)?
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { clicked?() }
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), let details = detailsMenu() {
+            NSMenu.popUpContextMenu(details, with: event, for: self)
+        } else {
+            clicked?()
+        }
+    }
+    override func menu(for event: NSEvent) -> NSMenu? { detailsMenu() }
+    func detailsMenu() -> NSMenu? {
+        guard let line = line else { return nil }
+        let menu = NSMenu()
+        for title in [line.label, line.context].filter({ !$0.isEmpty }) {
+            menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+        }
+        if line.source != nil {
+            let link = menu.addItem(withTitle: "查看出处 ↗", action: #selector(openSource), keyEquivalent: "")
+            link.target = self
+            link.representedObject = line.source
+        }
+        return menu
+    }
+    @objc private func openSource(_ sender: NSMenuItem) {
+        if let url = sender.representedObject as? URL { NSWorkspace.shared.open(url) }
+    }
+    private var textWidth: CGFloat { bounds.width - 62 }
     private func text(
         _ s: String, size: CGFloat, weight: NSFont.Weight, color: NSColor, width: CGFloat, max: CGFloat
     ) -> NSAttributedString {
@@ -54,19 +80,22 @@ final class Speech: NSView {
             ).height) + 1
     }
     private func layoutFor(_ l: Line) -> (NSAttributedString, NSAttributedString, CGFloat, CGFloat, CGFloat) {
-        let width = bounds.width - 38
+        let width = textWidth
         let black = rgb(0x21231f)
+        // Reserve space for the close button while keeping short CJK clauses together.
+        let cjk = l.text.unicodeScalars.contains { (0x3400...0x9FFF).contains($0.value) }
+        let compactBody = l.text.count >= 38 || (cjk && l.text.count > 12)
         var body = text(
-            l.text, size: l.text.count < 38 ? 16 : 14, weight: .semibold, color: black, width: width, max: 55)
+            l.text, size: compactBody ? 14 : 16, weight: .semibold, color: black, width: width, max: 55)
         // Keep a short punchline together if it fits a single line at the normal reading size.
-        if body.size().width > width && l.text.count < 38 {
+        if body.size().width > width && !compactBody {
             let compact = text(l.text, size: 14, weight: .semibold, color: black, width: width, max: 55)
             if compact.size().width <= width { body = compact }
         }
         let sub = text(l.detail, size: 12, weight: .regular, color: rgb(0x54554f), width: width, max: 32)
         let h1 = measure(body, width)
         let h2: CGFloat = l.detail.isEmpty ? 0 : measure(sub, width) + 5
-        let height = 46 + h1 + h2
+        let height = 27 + h1 + h2
         let top = bounds.height - height - 16
 
         return (body, sub, h1, h2, top)
@@ -81,12 +110,7 @@ final class Speech: NSView {
         guard let l = line else { return }
         let (body, sub, h1, h2, top) = layoutFor(l)
         let height = bounds.height - top - 16
-        let width = bounds.width - 38
-        let kind = l.type == "aside" ? rgb(0x704487) : l.type == "news" ? rgb(0x146049) : rgb(0xa7460e)
-        let small = text(l.label, size: 10, weight: .bold, color: kind, width: 96, max: 15)
-        let name = text(
-            l.context + (l.source == nil ? "" : " ↗"), size: 10, weight: .medium, color: rgb(0x69675d),
-            width: width - 110, max: 15)
+        let width = textWidth
         let r = NSRect(x: 6, y: top, width: bounds.width - 12, height: height)
         let shell = NSBezierPath(roundedRect: r, xRadius: 16, yRadius: 16)
         let m = r.midX
@@ -106,19 +130,11 @@ final class Speech: NSView {
         shell.fill()
         NSGraphicsContext.restoreGraphicsState()
         let x: CGFloat = 19
-        let badge = NSRect(x: x, y: top + 10, width: ceil(small.size().width) + 12, height: 17)
-        kind.withAlphaComponent(0.12).setFill()
-        NSBezierPath(roundedRect: badge, xRadius: 5, yRadius: 5).fill()
-        small.draw(at: NSPoint(x: x + 6, y: top + 12))
-        name.draw(
-            in: NSRect(
-                x: bounds.width - x - 25 - min(width - 110, ceil(name.size().width) + 1), y: top + 12,
-                width: width - 110, height: 17))
         let opts: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
-        body.draw(with: NSRect(x: x, y: top + 33, width: width, height: h1 + 4), options: opts, context: nil)
+        body.draw(with: NSRect(x: x, y: top + 13, width: width, height: h1 + 4), options: opts, context: nil)
         if h2 > 0 {
             sub.draw(
-                with: NSRect(x: x, y: top + 38 + h1, width: width, height: h2 + 4), options: opts,
+                with: NSRect(x: x, y: top + 18 + h1, width: width, height: h2 + 4), options: opts,
                 context: nil)
         }
     }
@@ -213,7 +229,7 @@ final class PetWindow: NSPanel {
     func show(_ line: Line) {
         expiry?.invalidate()
         speech.line = line
-        speech.toolTip = line.source != nil ? "点击查看出处" : "点击人物换一句"
+        speech.toolTip = nil
         let first = speech.isHidden
         speech.isHidden = false
         if first && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {

@@ -48,7 +48,7 @@ Packs/
 | 类别 | kind | 做法 |
 | --- | --- | --- |
 | 衣服 | `outfit` | 画一张保持头部位置不变的完整半身像，参考[奶油卫衣](Packs/02-hoodie)。如只画了透明衣服图层，请在该项里加 `"overlay": true`，它会叠在赛车服上。 |
-| 表情 | `expression` | 画对齐的透明面部图层。使用同构图整张图片时加 `"faceMask": true`，应用会只取脸部中央，参考[笑开了](Packs/05-smile)。 |
+| 表情 | `expression` | 画对齐的透明图层。若使用与底图对齐的整张图片，`"mouthMask": true` 只显示嘴部与周围区域，保留原有眉眼，参考[微笑](Packs/05-smile)。如需整脸中央区域可改用 `"faceMask": true`。两项不能同时开启。 |
 | 发饰 | `pin` | 独立图片使用上面的例子，多种发饰可共用[图集](Packs/04-pins/pack.json)。 |
 
 ## 一起维护

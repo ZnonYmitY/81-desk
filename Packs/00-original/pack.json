@@ -1,0 +1,12 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "original",
+      "kind": "expression",
+      "name": "偷笑",
+      "image": "clean.png",
+      "mouthMask": true
+    }
+  ]
+}

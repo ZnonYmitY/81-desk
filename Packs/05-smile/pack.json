@@ -3,10 +3,10 @@
   "items": [
     {
       "id": "smile",
-      "name": "笑开了",
       "kind": "expression",
+      "name": "微笑",
       "image": "smile.png",
-      "faceMask": true
+      "mouthMask": true
     }
   ]
 }

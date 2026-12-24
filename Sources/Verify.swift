@@ -1,5 +1,34 @@
 import AppKit
 
+// A common scale and outfit make accidental changes to the upper face easy to spot.
+private final class ExpressionPreview: NSView {
+    let store: Wardrobe
+    let ids = ["original", "smile", "blank"]
+    var outfit = "race" { didSet { needsDisplay = true } }
+    init(_ store: Wardrobe) {
+        self.store = store
+        super.init(frame: NSRect(x: 0, y: 0, width: 606, height: 220))
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func draw(_ dirty: NSRect) {
+        rgb(0xf8f7f3).setFill()
+        bounds.fill()
+        for (i, id) in ids.enumerated() {
+            NSGraphicsContext.saveGraphicsState()
+            let box = NSRect(x: CGFloat(i) * 198 + 10, y: 10, width: 190, height: 200)
+            let clip = NSBezierPath(roundedRect: box, xRadius: 13, yRadius: 13)
+            clip.addClip()
+            rgb(0xffdec2).setFill()
+            clip.fill()
+            let side: CGFloat = 430
+            store.draw(
+                Look(expression: id, outfit: outfit),
+                in: NSRect(x: box.midX - side / 2, y: box.maxY - side - 10, width: side, height: side))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+}
+
 // Render views in off-screen panels. These previews never read the desktop.
 func verify() {
     let library = Library(useOverrides: false)
@@ -12,7 +41,8 @@ func verify() {
     panel.person.store = store
     precondition(!panel.isOpaque && panel.isFloatingPanel && !panel.canBecomeKey)
     precondition(!panel.isVisible && !panel.hasShadow && panel.speech.isHidden)
-    func save(_ view: NSView, _ name: String, scale: CGFloat = 2) {
+    @discardableResult
+    func save(_ view: NSView, _ name: String, scale: CGFloat = 2) -> NSBitmapImageRep {
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
         let rect = view.bounds
@@ -23,7 +53,30 @@ func verify() {
         rep.size = rect.size
         view.cacheDisplay(in: rect, to: rep)
         let bytes = rep.representation(using: .png, properties: [:])!
-        try! bytes.write(to: out.appendingPathComponent(name + ".png"))
+        if !name.isEmpty { try! bytes.write(to: out.appendingPathComponent(name + ".png")) }
+        return rep
+    }
+    let preview = ExpressionPreview(store)
+    let sheet = NSPanel(contentRect: preview.bounds, styleMask: .borderless, backing: .buffered, defer: false)
+    sheet.contentView = preview
+    for outfit in ["race", "hoodie", "puffer"] {
+        preview.outfit = outfit
+        let sheet = save(preview, outfit == "race" ? "expressions" : "", scale: 1)
+        if outfit == "race" { save(preview, "expressions-hd") }
+        // In the contact sheet the same 430 pt portrait repeats every 198 pt.
+        let pixels = sheet.bitmapData!
+        func sameRegion(_ rows: Range<Int>, _ left: Int, _ right: Int) -> Bool {
+            rows.allSatisfy { y in
+                let ptr = pixels.advanced(by: y * sheet.bytesPerRow + 4 * 54)
+                return memcmp(ptr.advanced(by: 4 * 198 * left), ptr.advanced(by: 4 * 198 * right), 104 * 4)
+                    == 0
+            }
+        }
+        for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+            precondition(sameRegion(93..<127, a, b), "Built-in brow or eye pixels changed")
+            precondition(!sameRegion(151..<180, a, b), "Missing expression")
+        }
+        print(outfit, "verified identical brows and eyes, distinct mouths")
     }
     let hoodie = Look(expression: "smile", outfit: "hoodie", pin: "koala")
     let puffer = Look(expression: "blank", outfit: "puffer", pin: "star")
@@ -32,7 +85,14 @@ func verify() {
         panel.person.look = look
         panel.speech.line = line
         panel.speech.isHidden = false
-        save(panel.contentView!, name)
+        let rendered = save(panel.contentView!, name)
+        panel.speech.line = Line(
+            id: line.id, type: "test", label: "Hidden metadata", context: "Second source", text: line.text,
+            detail: line.detail, url: nil, expires: nil)
+        let alternate = save(panel.contentView!, "")
+        precondition(
+            rendered.tiffRepresentation == alternate.tiffRepresentation, "Metadata leaked into bubble")
+        panel.speech.line = line
         print(name, line.label, line.text)
     }
     sample(Look(), "race", library.pick()!)

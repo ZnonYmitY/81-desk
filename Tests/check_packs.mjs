@@ -19,7 +19,7 @@ function region(value) {
   assert.ok(w>0 && h>0 && x+w<=1.00001 && y+h<=1.00001,"Region must fit within the image");
 }
 test("All bundled and example packs are named, bounded, static, and self-contained",()=>{
-  const ids=new Set(["original","none"]);
+  const ids=new Set(["none"]);
   let pixels=0;
   for (const folder of ["Packs","Examples"]) {
     const base=join(root,folder);
@@ -38,6 +38,8 @@ test("All bundled and example packs are named, bounded, static, and self-contain
         ids.add(id);
         assert.ok(typeof name==="string" && name.trim() && [...name].length<=16, id);
         assert.ok(["pin","expression","outfit"].includes(kind),id);
+        assert.ok(typeof (item.mouthMask ?? false)==="boolean",id);
+        if (item.mouthMask) assert.ok(kind==="expression" && !faceMask,id);
         assert.ok(typeof (item.overlay ?? false)==="boolean",id);
         assert.ok(Number.isFinite(angle) && Math.abs(angle)<=180 && typeof faceMask==="boolean",id);
         region(item.box);
@@ -62,5 +64,6 @@ test("All bundled and example packs are named, bounded, static, and self-contain
       assert.deepEqual(new Set(readdirSync(pack).filter(name=>name!==".DS_Store")),files);
     }
   }
+  for (const id of ["original","smile","blank","race","hoodie","puffer"]) assert.ok(ids.has(id));
   assert.ok(ids.size<=256 && pixels<=80000000);
 });

@@ -3,10 +3,10 @@
   "items": [
     {
       "id": "blank",
-      "name": "面无表情",
       "kind": "expression",
+      "name": "淡定",
       "image": "blank.png",
-      "faceMask": true
+      "mouthMask": true
     }
   ]
 }

@@ -44,10 +44,13 @@ struct Item: Decodable {
     var crop, box: [CGFloat]?
     var angle: CGFloat?
     var faceMask: Bool?
+    var mouthMask: Bool?
     var overlay: Bool?
     var artist = ""
     var bitmap: NSImage?
-    enum CodingKeys: String, CodingKey { case id, name, kind, image, crop, box, angle, faceMask, overlay }
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind, image, crop, box, angle, faceMask, mouthMask, overlay
+    }
     // Contributor coordinates use a top-left origin. AppKit drawing uses the bottom-left.
     func region(_ coords: [CGFloat]?, in rect: NSRect) -> NSRect {
         guard let a = coords else { return rect }
@@ -73,15 +76,22 @@ struct Item: Decodable {
         ctx.rotate(by: (angle ?? 0) * .pi / 180)
         let r = NSRect(
             x: -target.width / 2, y: -target.height / 2, width: target.width, height: target.height)
-        let mask = faceMask == true && kind == .expression
+        let mask = (mouthMask == true || faceMask == true) && kind == .expression
         if mask { ctx.beginTransparencyLayer(auxiliaryInfo: nil) }
         bitmap.draw(in: r, from: source, operation: .sourceOver, fraction: 1)
         if mask {
             // Optional soft edge for aligned full portrait expression artwork.
             ctx.saveGState()
             ctx.setBlendMode(.destinationIn)
-            ctx.translateBy(x: 0.006 * bounds.width, y: 0.24 * bounds.height)
-            ctx.scaleBy(x: 0.12 * bounds.width, y: 0.144 * bounds.height)
+            if mouthMask == true {
+                // Local expression art starts below the eyes, 25.5% down the portrait.
+                // Draw from the original outfit above this region for every expression.
+                ctx.translateBy(x: 0.008 * bounds.width, y: 0.163 * bounds.height)
+                ctx.scaleBy(x: 0.107 * bounds.width, y: 0.082 * bounds.height)
+            } else {
+                ctx.translateBy(x: 0.006 * bounds.width, y: 0.24 * bounds.height)
+                ctx.scaleBy(x: 0.12 * bounds.width, y: 0.144 * bounds.height)
+            }
             let gradient = CGGradient(
                 colorSpace: CGColorSpaceCreateDeviceGray(), colorComponents: [1, 1, 1, 1, 1, 0],
                 locations: [0, 0.74, 1], count: 3)!
@@ -96,7 +106,7 @@ struct Item: Decodable {
 let userPacks = dataFolder.appendingPathComponent("Packs", isDirectory: true)
 final class Wardrobe {
     private(set) var items = [
-        Item(id: "original", name: "偷笑", kind: .expression), Item(id: "none", name: "不佩戴", kind: .pin),
+        Item(id: "none", name: "不佩戴", kind: .pin)
     ]
     private(set) var skipped = [String]()
     private let fm = FileManager.default
@@ -167,6 +177,7 @@ final class Wardrobe {
                         !next.contains(where: { $0.id == item.id }),
                         let image = item.image,
                         image.range(of: "^[a-zA-Z0-9_-]+[.]png$", options: .regularExpression) != nil,
+                        item.mouthMask != true || (item.faceMask != true && item.kind == .expression),
                         valid(item.box), valid(item.crop), abs(item.angle ?? 0) <= 180
                     else { throw Problem.invalid }
                     item.bitmap = try bitmap(dir.appendingPathComponent(image))
