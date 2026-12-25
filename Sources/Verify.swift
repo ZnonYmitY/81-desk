@@ -3,11 +3,11 @@ import AppKit
 // A common scale and outfit make accidental changes to the upper face easy to spot.
 private final class ExpressionPreview: NSView {
     let store: Wardrobe
-    let ids = ["original", "smile", "blank"]
+    let ids = ["original", "smile", "blank", "direct"]
     var outfit = "race" { didSet { needsDisplay = true } }
     init(_ store: Wardrobe) {
         self.store = store
-        super.init(frame: NSRect(x: 0, y: 0, width: 606, height: 220))
+        super.init(frame: NSRect(x: 0, y: 0, width: 804, height: 220))
     }
     required init?(coder: NSCoder) { fatalError() }
     override func draw(_ dirty: NSRect) {
@@ -76,15 +76,20 @@ func verify() {
             precondition(sameRegion(93..<127, a, b), "Built-in brow or eye pixels changed")
             precondition(!sameRegion(151..<180, a, b), "Missing expression")
         }
-        print(outfit, "verified identical brows and eyes, distinct mouths")
+        precondition(!sameRegion(114..<127, 0, 3), "Direct portrait still has the original gaze")
+        precondition(
+            sameRegion(90..<111, 0, 3) && sameRegion(133..<208, 0, 3), "New gaze changed brows or lower face")
+        print(outfit, "verified 3 existing expressions and direct eye contact with unchanged brows and mouth")
     }
-    let hoodie = Look(expression: "smile", outfit: "hoodie", pin: "koala")
+    let hoodie = Look(expression: "direct", outfit: "hoodie", pin: "koala")
     let puffer = Look(expression: "blank", outfit: "puffer", pin: "star")
     save(panel.contentView!, "idle")
     func sample(_ look: Look, _ name: String, _ line: Line) {
         panel.person.look = look
-        panel.speech.line = line
-        panel.speech.isHidden = false
+        panel.show(line, fadeBubble: false)
+        precondition(panel.person.visibleLook.expression == line.expression)
+        precondition(
+            panel.person.visibleLook.outfit == look.outfit && panel.person.visibleLook.pin == look.pin)
         let rendered = save(panel.contentView!, name)
         panel.speech.line = Line(
             id: line.id, type: "test", label: "Hidden metadata", context: "Second source", text: line.text,
@@ -93,11 +98,56 @@ func verify() {
         precondition(
             rendered.tiffRepresentation == alternate.tiffRepresentation, "Metadata leaked into bubble")
         panel.speech.line = line
-        print(name, line.label, line.text)
+        print(name, line.label, line.text, panel.person.visibleLook.expression)
+        panel.dismiss()
+        precondition(panel.person.visibleLook == look)
     }
-    sample(Look(), "race", library.pick()!)
-    sample(hoodie, "hoodie", library.pick("tap")!)
-    sample(puffer, "puffer", library.pick("drag")!)
+    let quote = library.pick()!
+    let tap = library.pick("tap")!
+    let drag = library.pick("drag")!
+    sample(Look(), "race", quote)
+    sample(hoodie, "hoodie", tap)
+    sample(puffer, "puffer", drag)
+    for invalid in ["unknown-pack", "race", "star"] {
+        var missing = tap
+        missing.expression = invalid
+        panel.show(missing, fadeBubble: false)
+        precondition(panel.person.visibleLook == puffer)
+        panel.dismiss()
+    }
+    let expired = Line(
+        id: "expired", type: "news", label: "", context: "", text: "", detail: "", url: nil, expires: 1,
+        expression: "smile")
+    panel.show(expired, fadeBubble: false)
+    precondition(panel.person.visibleLook == puffer && panel.speech.isHidden)
+    // Show actual stationary UI states together, using the same renderer as the app.
+    func example(_ type: String, _ id: String, _ fallback: Line) -> Line {
+        for _ in 0..<24 {
+            if let line = library.pick("auto", type), line.id == id { return line }
+        }
+        return fallback
+    }
+    let messages = [
+        (hoodie, tap), (Look(), example("quote", "quote/drink", quote)),
+        (puffer, example("aside", "aside/calm", drag)),
+    ]
+    let group = NSPanel(
+        contentRect: NSRect(x: 0, y: 0, width: 810, height: 390), styleMask: .borderless, backing: .buffered,
+        defer: false)
+    let cards = group.contentView!
+    for (index, pair) in messages.enumerated() {
+        let origin = CGFloat(index) * 270
+        let portrait = Portrait(frame: NSRect(x: origin + 14, y: 0, width: 242, height: 242))
+        portrait.store = store
+        portrait.look = pair.0
+        portrait.messageExpression = pair.1.expression
+        cards.addSubview(portrait)
+        let bubble = Speech(frame: NSRect(x: origin + 2, y: 242, width: 266, height: 166))
+        bubble.line = pair.1
+        cards.addSubview(bubble)
+    }
+    save(cards, "pairings", scale: 1)
+    save(cards, "pairings-hd")
     let room = FittingRoom(store, hoodie)
     save(room.contentView!, "fitting", scale: 1)
     save(room.contentView!, "fitting-hd")

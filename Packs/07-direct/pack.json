@@ -1,0 +1,12 @@
+{
+  "author": "81 Desk",
+  "items": [
+    {
+      "id": "direct",
+      "kind": "expression",
+      "name": "对视",
+      "image": "direct.png",
+      "eyeMask": true
+    }
+  ]
+}

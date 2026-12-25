@@ -5,6 +5,7 @@ struct Line: Codable {
     let id, type, label, context, text, detail: String
     let url: String?
     let expires: Double?
+    var expression: String?
     var source: URL? { url.flatMap(validURL) }
 }
 
@@ -49,7 +50,10 @@ final class Library {
 
                 const feed = {};
                 const state = rotation();
-                function put(name, data) { feed[name] = JSON.parse(data); }
+                function put(name, data, defaults) {
+                  const value = JSON.parse(data);
+                  feed[name] = defaults ? withExpressionDefaults(value,JSON.parse(defaults)) : value;
+                }
                 function currentLines(now) {
                   return withFreshLines(evergreen(feed.quotes,feed.asides),
                     [...raceLines(feed.calendar,feed["session-results"],now),
@@ -66,7 +70,7 @@ final class Library {
         _ = reload(useOverrides: useOverrides)
     }
 
-    @discardableResult func load(_ name: String, _ bytes: Data) -> Bool {
+    @discardableResult func load(_ name: String, _ bytes: Data, defaults: String = "") -> Bool {
         guard bytes.count < 3_000_000, let json = try? JSONSerialization.jsonObject(with: bytes),
             let text = String(data: bytes, encoding: .utf8)
         else { return false }
@@ -104,7 +108,7 @@ final class Library {
             if name == "hot-events" && !(dict["events"] is [Any]) { return false }
             if name == "session-results" && !(dict["result_available"] is Bool) { return false }
         }
-        js.objectForKeyedSubscript("put").call(withArguments: [name, text])
+        js.objectForKeyedSubscript("put").call(withArguments: [name, text, defaults])
         return true
     }
 
@@ -112,11 +116,15 @@ final class Library {
         var clean = true
         for n in names {
             let f = n + ".json"
+            guard let bundled = try? Data(contentsOf: file(f)) else {
+                clean = false
+                continue
+            }
             if useOverrides, let data = try? Data(contentsOf: dataFolder.appendingPathComponent(f)) {
-                if load(n, data) { continue }
+                if load(n, data, defaults: String(decoding: bundled, as: UTF8.self)) { continue }
                 clean = false
             }
-            if let data = try? Data(contentsOf: file(f)) { _ = load(n, data) }
+            if !load(n, bundled) { clean = false }
         }
         return clean
     }

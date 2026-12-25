@@ -12,9 +12,10 @@ enum Slot: String, Codable, CaseIterable {
     }
 }
 struct Look: Equatable {
-    var expression = "original"
+    var expression = "direct"
     var outfit = "race"
     var pin = "none"
+    var followsSpeech = true
     subscript(slot: Slot) -> String {
         get {
             switch slot {
@@ -45,11 +46,12 @@ struct Item: Decodable {
     var angle: CGFloat?
     var faceMask: Bool?
     var mouthMask: Bool?
+    var eyeMask: Bool?
     var overlay: Bool?
     var artist = ""
     var bitmap: NSImage?
     enum CodingKeys: String, CodingKey {
-        case id, name, kind, image, crop, box, angle, faceMask, mouthMask, overlay
+        case id, name, kind, image, crop, box, angle, faceMask, mouthMask, eyeMask, overlay
     }
     // Contributor coordinates use a top-left origin. AppKit drawing uses the bottom-left.
     func region(_ coords: [CGFloat]?, in rect: NSRect) -> NSRect {
@@ -76,14 +78,18 @@ struct Item: Decodable {
         ctx.rotate(by: (angle ?? 0) * .pi / 180)
         let r = NSRect(
             x: -target.width / 2, y: -target.height / 2, width: target.width, height: target.height)
-        let mask = (mouthMask == true || faceMask == true) && kind == .expression
+        let mask = (mouthMask == true || faceMask == true || eyeMask == true) && kind == .expression
         if mask { ctx.beginTransparencyLayer(auxiliaryInfo: nil) }
         bitmap.draw(in: r, from: source, operation: .sourceOver, fraction: 1)
         if mask {
             // Optional soft edge for aligned full portrait expression artwork.
             ctx.saveGState()
             ctx.setBlendMode(.destinationIn)
-            if mouthMask == true {
+            if eyeMask == true {
+                // Eye strip for a registered portrait. Preserve the brows and lower face.
+                ctx.translateBy(x: 0.006 * bounds.width, y: 0.267 * bounds.height)
+                ctx.scaleBy(x: 0.102 * bounds.width, y: 0.019 * bounds.height)
+            } else if mouthMask == true {
                 // Local expression art starts below the eyes, 25.5% down the portrait.
                 // Draw from the original outfit above this region for every expression.
                 ctx.translateBy(x: 0.008 * bounds.width, y: 0.163 * bounds.height)
@@ -126,7 +132,11 @@ final class Wardrobe {
     }
     func draw(_ look: Look, in rect: NSRect) {
         if get(look.outfit)?.overlay == true { get("race")?.draw(rect) }
-        for slot in [Slot.outfit, .expression, .pin] { get(look[slot])?.draw(rect) }
+        get(look.outfit)?.draw(rect)
+        let face = get(look.expression)
+        if face?.eyeMask == true { get("original")?.draw(rect) }
+        face?.draw(rect)
+        get(look.pin)?.draw(rect)
     }
     private func regular(_ url: URL, cap: Int) throws -> Data {
         let attr = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .fileSizeKey])
@@ -178,6 +188,8 @@ final class Wardrobe {
                         let image = item.image,
                         image.range(of: "^[a-zA-Z0-9_-]+[.]png$", options: .regularExpression) != nil,
                         item.mouthMask != true || (item.faceMask != true && item.kind == .expression),
+                        item.eyeMask != true
+                            || (item.faceMask != true && item.mouthMask != true && item.kind == .expression),
                         valid(item.box), valid(item.crop), abs(item.angle ?? 0) <= 180
                     else { throw Problem.invalid }
                     item.bitmap = try bitmap(dir.appendingPathComponent(image))

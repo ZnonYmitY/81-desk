@@ -48,8 +48,32 @@ Packs/
 | 类别 | kind | 做法 |
 | --- | --- | --- |
 | 衣服 | `outfit` | 画一张保持头部位置不变的完整半身像，参考[奶油卫衣](Packs/02-hoodie)。如只画了透明衣服图层，请在该项里加 `"overlay": true`，它会叠在赛车服上。 |
-| 表情 | `expression` | 画对齐的透明图层。若使用与底图对齐的整张图片，`"mouthMask": true` 只显示嘴部与周围区域，保留原有眉眼，参考[微笑](Packs/05-smile)。如需整脸中央区域可改用 `"faceMask": true`。两项不能同时开启。 |
+| 表情 | `expression` | 画对齐的透明图层。若使用与底图对齐的整张图片，`"mouthMask": true` 只显示嘴部与周围区域，保留原有眉眼，参考[微笑](Packs/05-smile)。如需更换视线可用 `"eyeMask": true`，参考[对视](Packs/07-direct)。如需整脸中央区域可用 `"faceMask": true`。三种遮罩最多开启一种。 |
 | 发饰 | `pin` | 独立图片使用上面的例子，多种发饰可共用[图集](Packs/04-pins/pack.json)。 |
+
+## 给一句话配表情
+
+在 [经典原话](Content/quotes.json)、[原创](Content/asides.json) 或 [新闻转述](Content/news.json) 中为条目加一个 `expression` 字段。示例为一条原创，显示时配上淡定的侧视表情。
+
+```json
+{
+  "id": "calm",
+  "en": "This is my excited face. I can do it again.",
+  "zh": "这就是我兴奋的表情。可以再来一次。",
+  "expression": "blank"
+}
+```
+
+| ID | 配图 |
+| --- | --- |
+| `direct` | 对视 |
+| `original` | 偷笑 |
+| `smile` | 微笑 |
+| `blank` | 淡定 |
+
+也可以填自己安装的表情包中某个 `kind` 为 `expression` 的素材 ID。若该素材缺失或指向别的类别，桌宠保留你选择的表情。旧版本地语料没有此字段时，应用会按条目 ID 读取内置配对，不修改你的文字。新条目没有配图时，原创使用淡定，原话和新闻使用对视。
+
+本地预览时，在菜单栏 81 选择「打开本地语料库」，保存修改后选「重新读取语料」。如果修改的是项目里的文件，请重新构建。应用优先使用本地语料副本。
 
 ## 一起维护
 

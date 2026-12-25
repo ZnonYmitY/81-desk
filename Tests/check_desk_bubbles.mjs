@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { evergreen, freshNews, raceLines, rotation, eligible, withFreshLines } from "../Content/rotation.mjs";
+import { evergreen, freshNews, raceLines, rotation, eligible, withFreshLines, withExpressionDefaults } from "../Content/rotation.mjs";
 
 const read = name => JSON.parse(readFileSync(new URL("../Content/" + name + ".json", import.meta.url)));
 const quotes = read("quotes"), jokes = read("asides"), news = read("news");
@@ -100,4 +100,35 @@ test("Single clicks reach all shelves and the next click can respond to a wardro
   const list=withFreshLines(evergreen(quotes,jokes),build()),r=rotation();
   assert.deepEqual([1,2,3,4].map(()=>r.request(list,now,'tap',12).type),['quote','news','aside','aside']);
   assert.equal(r.request(list,now,'dress').trigger,'dress');
+});
+test("Every built-in line names a still portrait, with distinct choices inside the same shelf",()=>{
+  const ids=new Set(["original","direct","smile","blank"]);
+  for (const row of [...quotes,...jokes,...news]) assert.ok(ids.has(row.expression),row.id);
+  const lines=evergreen(quotes,jokes);
+  assert.deepEqual(new Set(lines.filter(r=>r.type==="aside").map(r=>r.expression)),ids);
+  assert.equal(lines.find(r=>r.id==="aside/calm").expression,"blank");
+  assert.equal(lines.find(r=>r.id==="aside/contact").expression,"direct");
+  assert.equal(lines.find(r=>r.id==="quote/alpine").expression,"original");
+  assert.equal(lines.find(r=>r.id==="quote/drink").expression,"smile");
+  for(const row of news) assert.equal(build({item_id:row.itemId})[0].expression,row.expression);
+  assert.equal(build({item_id:"new",source_type:"official",expression:"smile"},{hot_word_zh:"皮亚斯特里参加测试"})[0].expression,"direct");
+});
+test("Old local text keeps its wording, supports pack IDs and inherits only missing expressions",()=>{
+  const old=[{id:"alpine",en:"Custom wording"},{id:"drink",expression:"my-portrait"},{id:"new",expression:12}];
+  const loaded=withExpressionDefaults(old,quotes);
+  assert.equal(loaded[0].en,"Custom wording");
+  assert.equal(loaded[0].expression,"original");
+  assert.equal(loaded[1].expression,"my-portrait");
+  assert.equal(loaded[2].expression,undefined);
+  assert.equal(old[0].expression,undefined);
+  assert.equal(evergreen([],[{...jokes[0],expression:"../outside"}])[0].expression,"blank");
+});
+test("Race reminders and podium results use appropriate static portraits",()=>{
+  const result=position=>raceLines(null,{result_available:true,latest:{
+    driver_number:81,session:"race",session_ref:"123",race_name:"Test GP",session_end:makeTime(now-hour),
+    status:"classified",provisional:false,source_url:"https://example.org/race",position}},now)[0];
+  for(const position of [1,2,3]) assert.equal(result(position).expression,"smile");
+  assert.equal(result(4).expression,"direct");
+  const race={name:"Test GP",sessions:{race:makeTime(now+hour)},official_url:"https://example.org"};
+  assert.equal(raceLines({races:[race]},null,now)[0].expression,"direct");
 });

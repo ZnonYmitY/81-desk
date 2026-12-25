@@ -18,6 +18,14 @@ const clock = new Intl.DateTimeFormat("zh-CN", {
 });
 const shortDate = ts => beijing.format(ts).replace("/", ".");
 
+// Only a local content row can request an expression. Never trust remote feed fields for this.
+const expressionID = value => typeof value === "string" && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(value) ? value : null;
+export function withExpressionDefaults(entries, builtins) {
+  const defaults = new Map(rows(builtins).map(r => [r.id, r.expression]));
+  return rows(entries).map(row => ({ ...row,
+    expression: expressionID(row.expression) || defaults.get(row.id) }));
+}
+
 export function evergreen(quotes, asides) {
   const lines = [];
   for (const [type, entries] of [["quote", quotes], ["aside", asides]]) {
@@ -26,6 +34,7 @@ export function evergreen(quotes, asides) {
       if (type === "quote" && (!safeLink(row.url) || !validText(row.context, 22))) continue;
       lines.push({ id: type + "/" + row.id, type, text: row.en, detail: row.zh,
         label: type === "quote" ? "原话节选" : "原创演绎",
+        expression: expressionID(row.expression) || (type === "quote" ? "direct" : "blank"),
         context: row.context || "冷幽默",
         hours: type === "aside" ? row.hours : undefined,
         trigger: type === "aside" ? row.trigger : undefined,
@@ -72,6 +81,7 @@ export function freshNews(hot, curated, now) {
     const [text, detail] = reportedVoice(copy, fact);
     lines.push({ id: "news/" + article.item_id, type: "news", label: "新闻转述 · " + shortDate(at),
       text, detail, storyId: copy?.id, context: source, url,
+      expression: expressionID(copy?.expression) || "direct",
       expires: at + 72 * hour });
   }
   return lines;
@@ -91,6 +101,7 @@ export function raceLines(calendar, results, now) {
     lines.push({ id: "result/" + latest.session_ref, type:"news", label:"赛果转述 · " + shortDate(end),
       text: (latest.race_name_zh || latest.race_name) + session + "，我排在第 " + latest.position + " 位。",
       detail: "P" + latest.position, context:latest.source || "赛果来源",
+      expression: latest.position <= 3 ? "smile" : "direct",
       url:latest.source_url, expires:end + 24 * hour, priority:true });
   }
   for (const race of rows(calendar?.races)) {
@@ -106,7 +117,7 @@ export function raceLines(calendar, results, now) {
     if (!next) continue;
     lines.push({ id: "start/" + race.id + "/" + next.id, type:"news", label:"赛程提醒",
       text:next.id === "weekend" ? "我的下一个比赛周末在" + name + "。" : "我接下来要跑" + name + next.label + "。", detail:"北京时间 " + shortDate(next.at) + "  " + clock.format(next.at),
-      url:race.official_url, context:"F1 赛历", expires:next.at, priority:true });
+      url:race.official_url, context:"F1 赛历", expression:"direct", expires:next.at, priority:true });
     break;
   }
   return lines;

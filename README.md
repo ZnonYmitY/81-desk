@@ -4,11 +4,7 @@
 
 [下载安装包](https://github.com/ZnonYmitY/81-desk/releases/latest) · [下载左侧考拉示例包](https://github.com/ZnonYmitY/81-desk/releases/latest/download/koala-left.zip) · [投稿指南](CONTRIBUTING.md) · [Piasnews](https://znonymity.github.io/piasnews/)
 
-<p align="center">
-  <img src="docs/race.png" width="220" alt="点一下看经典原话">
-  <img src="docs/hoodie.png" width="220" alt="原创演绎和考拉发饰">
-  <img src="docs/news.png" width="220" alt="带报道来源的第一人称新闻转述">
-</p>
+![点按时的三个气泡搭配示例](docs/pairings.png)
 
 ## 开始使用
 
@@ -21,9 +17,15 @@
 
 ![试衣间实际应用截图](docs/fitting.png)
 
-三款内置表情使用同一套眉眼，仅叠加嘴角、脸颊和下巴区域。新素材沿用原来的搭配 ID。
+## 让表情跟着这句话
 
-![三款内置表情](docs/expressions.png)
+第一次打开默认选「对视」。从旧版升级会保留原来选好的表情、服装和发饰。
+
+![从左到右为偷笑、微笑、淡定、对视](docs/expressions.png)
+
+**表情跟随气泡**默认开启。点出一句话时显示相应的静态表情，收起后恢复保存的搭配。比如「这就是我兴奋的表情」配淡定，赛程提醒配对视，前三名的正式赛果配微笑。都是车迷选的配图。没有定时换脸，也不会自动播放人物动画。
+
+要一直看向你，打开试衣间，选择「对视」，取消勾选「表情跟随气泡」，再点「保存搭配」。也能从菜单栏 81 随时切换。自定义对照关系见[投稿指南](CONTRIBUTING.md#给一句话配表情)。
 
 ## 添加一件自己的作品
 

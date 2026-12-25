@@ -39,6 +39,9 @@ test("All bundled and example packs are named, bounded, static, and self-contain
         assert.ok(typeof name==="string" && name.trim() && [...name].length<=16, id);
         assert.ok(["pin","expression","outfit"].includes(kind),id);
         assert.ok(typeof (item.mouthMask ?? false)==="boolean",id);
+        assert.ok(typeof (item.eyeMask ?? false)==="boolean",id);
+        if (item.eyeMask) assert.ok(kind==="expression" && !faceMask && !item.mouthMask,id);
+        if (id==="direct") assert.equal(item.eyeMask,true);
         if (item.mouthMask) assert.ok(kind==="expression" && !faceMask,id);
         assert.ok(typeof (item.overlay ?? false)==="boolean",id);
         assert.ok(Number.isFinite(angle) && Math.abs(angle)<=180 && typeof faceMask==="boolean",id);
@@ -64,6 +67,6 @@ test("All bundled and example packs are named, bounded, static, and self-contain
       assert.deepEqual(new Set(readdirSync(pack).filter(name=>name!==".DS_Store")),files);
     }
   }
-  for (const id of ["original","smile","blank","race","hoodie","puffer"]) assert.ok(ids.has(id));
+  for (const id of ["direct","original","smile","blank","race","hoodie","puffer"]) assert.ok(ids.has(id));
   assert.ok(ids.size<=256 && pixels<=80000000);
 });

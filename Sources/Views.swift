@@ -143,13 +143,23 @@ final class Speech: NSView {
 final class Portrait: NSView {
     var store: Wardrobe? { didSet { needsDisplay = true } }
     var look = Look() { didSet { needsDisplay = true } }
+    var messageExpression: String? { didSet { needsDisplay = true } }
+    // Keep each bubble's still portrait separate from the saved fitting-room choice.
+    var visibleLook: Look {
+        guard look.followsSpeech, let id = messageExpression, store?.get(id)?.kind == .expression else {
+            return look
+        }
+        var copy = look
+        copy.expression = id
+        return copy
+    }
     var action: ((String) -> Void)?
     var popup: ((NSEvent) -> Void)?
     private var start = NSPoint.zero, origin = NSPoint.zero
     private var moved = false
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func draw(_ rect: NSRect) {
-        store?.draw(look, in: bounds)
+        store?.draw(visibleLook, in: bounds)
     }
     override func mouseDown(with e: NSEvent) {
         if e.modifierFlags.contains(.control) {
@@ -225,14 +235,16 @@ final class PetWindow: NSPanel {
         expiry?.invalidate()
         speech.isHidden = true
         speech.line = nil
+        person.messageExpression = nil
     }
-    func show(_ line: Line) {
+    func show(_ line: Line, fadeBubble: Bool = true) {
         expiry?.invalidate()
         speech.line = line
+        person.messageExpression = line.expression
         speech.toolTip = nil
         let first = speech.isHidden
         speech.isHidden = false
-        if first && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        if fadeBubble && first && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             speech.alphaValue = 0
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.16

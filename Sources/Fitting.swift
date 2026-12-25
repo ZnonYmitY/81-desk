@@ -179,6 +179,7 @@ final class FittingRoom: NSWindow {
     private(set) var look: Look
     private let stage: Stage
     private(set) var cards = [ChoiceButton]()
+    let link = NSButton(checkboxWithTitle: "表情跟随气泡", target: nil, action: nil)
     let save = ActionButton("保存搭配", NSRect(x: 520, y: 16, width: 112, height: 36))
     let cancel = ActionButton("取消", NSRect(x: 438, y: 16, width: 72, height: 36))
     let reset = ActionButton("恢复默认", NSRect(x: 540, y: 493, width: 92, height: 29))
@@ -218,8 +219,18 @@ final class FittingRoom: NSWindow {
             let title = NSTextField(labelWithString: label)
             title.font = .systemFont(ofSize: 14, weight: .bold)
             title.textColor = ink
-            title.frame = NSRect(x: 2, y: y, width: 280, height: 21)
+            title.frame = NSRect(x: 2, y: y, width: 175, height: 21)
             grid.addSubview(title)
+            if kind == .expression {
+                link.target = self
+                link.action = #selector(toggleLink)
+                link.font = .systemFont(ofSize: 12, weight: .medium)
+                link.state = current.followsSpeech ? .on : .off
+                link.toolTip = "开启时，点出一句话会显示对应的静态表情。收起气泡后恢复所选表情。"
+                link.sizeToFit()
+                link.setFrameOrigin(NSPoint(x: 322 - link.frame.width, y: y - 1))
+                grid.addSubview(link)
+            }
             y += 25
             for (i, item) in items.enumerated() {
                 let card = ChoiceButton(
@@ -250,6 +261,11 @@ final class FittingRoom: NSWindow {
         reset.run = { [weak self] in self?.update(Look()) }
         center()
     }
+    func setFollowsSpeech(_ value: Bool) {
+        look.followsSpeech = value
+        link.state = value ? .on : .off
+    }
+    @objc private func toggleLink() { setFollowsSpeech(link.state == .on) }
     private func choose(_ item: Item) {
         var next = look
         next[item.kind] = item.id
@@ -257,6 +273,7 @@ final class FittingRoom: NSWindow {
     }
     private func update(_ next: Look) {
         look = next
+        link.state = next.followsSpeech ? .on : .off
         stage.look = next
         for card in cards {
             card.look = next

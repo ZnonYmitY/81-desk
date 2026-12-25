@@ -19,7 +19,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var index: Int { min(2, max(0, prefs.integer(forKey: "size"))) }
     private var mode: String { modes[min(3, max(0, prefs.integer(forKey: "mode")))] }
     func applicationDidFinishLaunching(_ note: Notification) {
-        prefs.register(defaults: ["size": 1])
+        prefs.register(defaults: ["size": 1, "followsSpeech": true])
         panel = PetWindow(size: sizes[index])
         panel.person.toolTip = "81 Desk · 轻点看一句，按住拖动，点衣服打开试衣间"
         panel.person.store = store
@@ -89,7 +89,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let bubble = panel.speech
         precondition(panel.isVisible && bubble.isHidden)
+        precondition(panel.person.visibleLook.expression == "direct" && savedLook().followsSpeech)
         panel.person.action?("tap")
+        precondition(panel.person.visibleLook.expression == "original")
+        precondition(savedLook().expression == "direct")
+        command("follow")
+        precondition(!savedLook().followsSpeech && panel.person.visibleLook.expression == "direct")
+        command("follow")
+        precondition(savedLook().followsSpeech && panel.person.visibleLook.expression == "original")
         precondition(bubble.line?.type == "quote")
         precondition(bubble.detailsMenu()?.items.last?.representedObject as? URL == bubble.line?.source)
         precondition(bubble.detailsMenu()?.items.first?.title == bubble.line?.label)
@@ -101,21 +108,31 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bubble.closeButton.performClick(nil)
         precondition(bubble.isHidden && bubble.detailsMenu() == nil)
         command("next")
-        precondition(bubble.line?.context == "挪位置")
+        precondition(bubble.line?.context == "挪位置" && panel.person.visibleLook.expression == "blank")
         bubble.closeButton.performClick(nil)
+        precondition(panel.person.visibleLook.expression == "direct")
         panel.fitting.performClick(nil)
         let choice = room!.cards.first { $0.item.id == "smile" }!
         choice.performClick(nil)
+        room!.link.performClick(nil)
+        precondition(!room!.look.followsSpeech && savedLook().followsSpeech)
         precondition(room!.look.expression == "smile" && panel.person.look == Look())
         room!.cancel.performClick(nil)
         precondition(panel.person.look == Look() && !room!.isVisible)
         command("room")
         for id in ["blank", "puffer", "koala"] { room!.cards.first { $0.item.id == id }!.performClick(nil) }
+        room!.link.performClick(nil)
         room!.save.performClick(nil)
-        precondition(savedLook() == Look(expression: "blank", outfit: "puffer", pin: "koala"))
+        precondition(
+            savedLook() == Look(expression: "blank", outfit: "puffer", pin: "koala", followsSpeech: false))
         precondition(panel.person.look == savedLook() && bubble.isHidden)
         command("next")
-        precondition(bubble.line?.context == "换装")
+        precondition(bubble.line?.context == "换装" && panel.person.visibleLook == savedLook())
+        command("follow")
+        precondition(panel.person.visibleLook == Look(expression: "original", outfit: "puffer", pin: "koala"))
+        command("room")
+        precondition(room!.look == savedLook() && room!.look.expression == "blank")
+        room!.cancel.performClick(nil)
         command("size.2")
         precondition(panel.person.frame.height == 306)
         command("mode.1")
@@ -137,17 +154,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         command("mouse")
         precondition(panel.ignoresMouseEvents)
         command("next")
+        let shown = panel.person.visibleLook
         let id = bubble.line!.id
         let delay: TimeInterval = CommandLine.arguments.contains("--linger") ? 17 : 0.6
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             precondition(!bubble.isHidden && bubble.line?.id == id && bubble.alphaValue > 0.95)
+            precondition(self.panel.person.visibleLook == shown)
             bubble.closeButton.performClick(nil)
-            precondition(bubble.isHidden && bubble.line == nil)
+            precondition(
+                bubble.isHidden && bubble.line == nil && self.panel.person.visibleLook == self.savedLook())
             self.prefs.removePersistentDomain(forName: self.domain)
             self.panel.orderOut(nil)
             NSStatusBar.system.removeStatusItem(self.status)
             print(
-                "OK: tap, close, no autoplay, drag, preview, cancel, dress, persist, resize, channels, visibility, click-through"
+                "OK: tap, match, pin, restore, close, no autoplay, drag, preview, cancel, dress, persist, resize, channels, visibility, click-through"
             )
             NSApp.terminate(nil)
         }
@@ -172,6 +192,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for slot in Slot.allCases {
             if let id = prefs.string(forKey: "look." + slot.rawValue) { look[slot] = id }
         }
+        look.followsSpeech = prefs.bool(forKey: "followsSpeech")
         return store.normalized(look)
     }
     func openRoom(_ initial: Look? = nil) {
@@ -185,6 +206,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.commit = { [weak self] next in
             guard let self = self else { return }
             for slot in Slot.allCases { self.prefs.set(next[slot], forKey: "look." + slot.rawValue) }
+            self.prefs.set(next.followsSpeech, forKey: "followsSpeech")
+            self.panel.dismiss()
             self.panel.person.look = next
             self.pending = "dress"
         }
@@ -273,6 +296,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         group("大小", "size", ["小", "中", "大"])
         menu.addItem(.separator())
+        _ = add("表情跟随气泡", "follow", on: panel.person.look.followsSpeech)
         group("气泡内容", "mode", ["混合", "经典原话", "新闻和赛程", "原创冷幽默"])
         _ = add("贡献服装与发饰 ↗", "contribute")
         _ = add("打开本地语料库…", "edit")
@@ -313,6 +337,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         case "next": speak()
         case "room": openRoom()
+        case "follow":
+            panel.person.look.followsSpeech.toggle()
+            let enabled = panel.person.look.followsSpeech
+            prefs.set(enabled, forKey: "followsSpeech")
+            room?.setFollowsSpeech(enabled)
         case "contribute":
             NSWorkspace.shared.open(
                 URL(string: "https://github.com/ZnonYmitY/81-desk/blob/main/CONTRIBUTING.md")!)

@@ -5,7 +5,8 @@
     "fact": "Oscar 晒了冬休在雪地开斯巴鲁的照片。",
     "source": "F1 Live Pulse",
     "url": "https://blog.f1livepulse.com/oscar-piastri-subaru-rally-car-snow",
-    "voice": "冬休我去雪地里开了趟斯巴鲁，还晒了照片。"
+    "voice": "冬休我去雪地里开了趟斯巴鲁，还晒了照片。",
+    "expression": "smile"
   },
   {
     "id": "christmas-menu",
@@ -13,7 +14,8 @@
     "fact": "谈到圣诞午餐，Oscar 一口气报了四种海鲜。",
     "source": "F1 Chronicle",
     "url": "https://f1chronicle.com/lando-norris-mortified-by-piastri-christmas-lunch/",
-    "voice": "说到圣诞午餐，我一口气报了四种海鲜。"
+    "voice": "说到圣诞午餐，我一口气报了四种海鲜。",
+    "expression": "original"
   },
   {
     "id": "miami-turn",
@@ -21,6 +23,7 @@
     "fact": "Oscar 回顾本赛季，在迈阿密意识到自己得换种开法。",
     "source": "Grandprix",
     "url": "https://www.grandprix.com/news/piastri-identifies-miami-as-turning-point-in-2026-driving-struggles.html",
-    "voice": "回头看这个赛季，到了迈阿密，我才意识到得换种开法。"
+    "voice": "回头看这个赛季，到了迈阿密，我才意识到得换种开法。",
+    "expression": "direct"
   }
 ]
